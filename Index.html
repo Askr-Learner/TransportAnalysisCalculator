@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Transport Explorer</title>
+<style>
+:root{
+  --bg:#ffffff;--card:#eef4f8;--ink:#0b2a42;--muted:#5b6b78;--grid:#d5e0e8;
+  --c1:#0a5c86;--c2:#d98e04;--c3:#c0392b;--c4:#1c7293;--ok:#1f7a4d;--bad:#b3261e;--okbg:#cfe9d8;--btn:#0a5c86;--btnink:#fff;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0f1b26;--card:#17283a;--ink:#e6eef4;--muted:#9fb3c2;--grid:#2a3d4f;
+  --c1:#6bb6dd;--c2:#f0b24a;--c3:#f08a7a;--c4:#7fd0e0;--ok:#5fcf97;--bad:#f08a7a;--okbg:#1f4a37;--btn:#6bb6dd;--btnink:#0b2a42;}}
+:root[data-theme="dark"]{
+  --bg:#0f1b26;--card:#17283a;--ink:#e6eef4;--muted:#9fb3c2;--grid:#2a3d4f;
+  --c1:#6bb6dd;--c2:#f0b24a;--c3:#f08a7a;--c4:#7fd0e0;--ok:#5fcf97;--bad:#f08a7a;--okbg:#1f4a37;--btn:#6bb6dd;--btnink:#0b2a42;}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Calibri,"Segoe UI",system-ui,sans-serif;line-height:1.4}
+.wrap{max-width:1000px;margin:0 auto;padding:20px 16px 32px}
+h1{font-family:Cambria,Georgia,serif;font-size:26px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+button{background:var(--btn);color:var(--btnink);border:0;border-radius:6px;padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer}
+button.alt{background:var(--card);color:var(--ink);border:1px solid var(--grid)}
+button.on{outline:3px solid var(--c2)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.row b{font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-bottom:12px}
+.card{background:var(--card);border-radius:8px;padding:10px 14px}
+label{display:flex;justify-content:space-between;font-weight:600;font-size:14px}
+label span{color:var(--c1)}
+input[type=range]{width:100%;accent-color:var(--c1)}
+.hint{font-size:12px;color:var(--muted)}
+canvas{width:100%;height:auto;display:block;background:var(--card);border-radius:8px;margin-bottom:12px}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.res .k{font-size:12px;color:var(--muted)}
+.res .v{font-size:21px;font-weight:700;font-family:Cambria,Georgia,serif}
+.crit{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:6px;margin-bottom:12px}
+.crit div{display:flex;justify-content:space-between;gap:8px;background:var(--card);border-radius:6px;padding:7px 12px;font-size:14px}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+.msg{padding:12px 14px;border-radius:8px;border-left:6px solid var(--c1);background:var(--card);font-size:15px}
+.note{font-size:12px;color:var(--muted);margin-top:14px}
+.pane{display:none}.pane.show{display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Transport Explorer</h1>
+  <p class="sub">Linepipe and mattress barge, 76.20 × 24.38 × 4.88 m. Try stability, towing and seafastening, and watch the checks change.</p>
+  <div class="tabs"><button data-tab="s" class="on">1  Stability</button><button data-tab="t" class="alt">2  Towing</button><button data-tab="f" class="alt">3  Seafastening</button><button class="alt" id="reset">Reset all</button></div>
+
+  <!-- STABILITY -->
+  <div id="pane-s" class="pane show">
+    <div class="row"><b>Case:</b><button class="alt on" data-case="i">Intact (100 kn wind)</button><button class="alt" data-case="d">Damaged (50 kn, one compartment flooded)</button></div>
+    <div class="grid">
+      <div class="card"><label>Mean draft <span id="vT"></span></label><input id="T" type="range" min="2.5" max="4.4" step="0.05" value="3.45"><div class="hint">Report example: 3.45 m.</div></div>
+      <div class="card"><label>KG (centre of gravity) <span id="vK"></span></label><input id="K" type="range" min="3" max="9" step="0.05" value="5.07"><div class="hint">5.07 m gives GM of 11.0 m, as in the report.</div></div>
+      <div class="card"><label>Free surface loss <span id="vF"></span></label><input id="F" type="range" min="0" max="1.5" step="0.05" value="0"><div class="hint">Slack ballast tanks reduce GM.</div></div>
+      <div class="card"><label>Wind area above water <span id="vA"></span></label><input id="A" type="range" min="200" max="900" step="10" value="414"><div class="hint">Barge side plus cargo.</div></div>
+      <div class="card"><label>Flooded water (damaged case) <span id="vM"></span></label><input id="M" type="range" min="0" max="500" step="10" value="230"><div class="hint">Mass of water in the flooded compartment.</div></div>
+    </div>
+    <canvas id="cs" width="900" height="420"></canvas>
+    <div class="res">
+      <div class="card"><div class="k">GM</div><div class="v" id="sGM"></div></div>
+      <div class="card"><div class="k">Maximum righting arm</div><div class="v" id="sMX"></div></div>
+      <div class="card"><div class="k">Range of stability</div><div class="v" id="sRG"></div></div>
+      <div class="card"><div class="k">Area ratio</div><div class="v" id="sAR"></div></div>
+      <div class="card"><div class="k">Static heel from wind</div><div class="v" id="sHL"></div></div>
+    </div>
+    <div class="crit" id="sCrit"></div><div class="msg" id="sMsg"></div>
+  </div>
+
+  <!-- TOWING -->
+  <div id="pane-t" class="pane">
+    <div class="row"><b>Weather:</b><button class="alt" data-w="std">Standard (20 m/s, 0.5 m/s, Hs 5.0)</button><button class="alt" data-w="spec">Specific (14.6 m/s, 0.7 m/s, Hs 4.3)</button></div>
+    <div class="grid">
+      <div class="card"><label>Wave height Hs <span id="vH"></span></label><input id="H" type="range" min="0" max="6" step="0.1" value="3"><div class="hint">Wave force grows with Hs squared.</div></div>
+      <div class="card"><label>Wind speed <span id="vW"></span></label><input id="W" type="range" min="0" max="30" step="0.5" value="20"><div class="hint">Head wind on the barge front.</div></div>
+      <div class="card"><label>Current speed <span id="vC"></span></label><input id="C" type="range" min="0" max="1.5" step="0.05" value="0.5"><div class="hint">Head current on the hull.</div></div>
+      <div class="card"><label>Draft <span id="vD"></span></label><input id="D" type="range" min="2.5" max="4.4" step="0.05" value="3.45"><div class="hint">Deeper draft means more current force.</div></div>
+      <div class="card"><label>Wind area (front) <span id="vWA"></span></label><input id="WA" type="range" min="40" max="220" step="5" value="95"><div class="hint">Barge breadth times height above water.</div></div>
+      <div class="card"><label>Tug efficiency <span id="vE"></span></label><input id="E" type="range" min="0.3" max="1" step="0.01" value="0.44"><div class="hint">Share of bollard pull usable in the sea state (6.89 ÷ 15.7 = 0.44).</div></div>
+      <div class="card"><label>Tug bollard pull available <span id="vB"></span></label><input id="B" type="range" min="5" max="60" step="1" value="20"><div class="hint">Certified static bollard pull, tonnes.</div></div>
+    </div>
+    <canvas id="ct" width="900" height="300"></canvas>
+    <div class="res">
+      <div class="card"><div class="k">Wind force</div><div class="v" id="tW"></div></div>
+      <div class="card"><div class="k">Current force</div><div class="v" id="tC"></div></div>
+      <div class="card"><div class="k">Wave force</div><div class="v" id="tV"></div></div>
+      <div class="card"><div class="k">Towline pull TPR</div><div class="v" id="tT"></div></div>
+      <div class="card"><div class="k">Minimum bollard pull</div><div class="v" id="tB"></div></div>
+    </div>
+    <div class="crit" id="tCrit"></div><div class="msg" id="tMsg"></div>
+  </div>
+
+  <!-- SEAFASTENING -->
+  <div id="pane-f" class="pane">
+    <div class="grid">
+      <div class="card"><label>Bay cargo weight <span id="vfW"></span></label><input id="fW" type="range" min="200" max="1500" step="10" value="970"><div class="hint">Bay 1: about 970 t.</div></div>
+      <div class="card"><label>CG height above waterline <span id="vfZ"></span></label><input id="fZ" type="range" min="1" max="8" step="0.1" value="3.4"><div class="hint">Higher cargo feels more roll.</div></div>
+      <div class="card"><label>Distance from midship <span id="vfX"></span></label><input id="fX" type="range" min="0" max="38" step="1" value="30"><div class="hint">Pitch motion grows toward the ends.</div></div>
+      <div class="card"><label>Roll <span id="vfR"></span></label><input id="fR" type="range" min="5" max="30" step="0.5" value="20"><div class="hint">Criterion: 20° single amplitude.</div></div>
+      <div class="card"><label>Pitch <span id="vfP"></span></label><input id="fP" type="range" min="2" max="20" step="0.5" value="12.5"><div class="hint">Criterion: 12.5°.</div></div>
+      <div class="card"><label>Motion period <span id="vfT"></span></label><input id="fT" type="range" min="6" max="14" step="0.5" value="10"><div class="hint">Criterion: 10 s.</div></div>
+      <div class="card"><label>Heave acceleration <span id="vfH"></span></label><input id="fH" type="range" min="0" max="0.4" step="0.01" value="0.2"><div class="hint">Criterion: 0.2 g.</div></div>
+      <div class="card"><label>Friction coefficient <span id="vfM"></span></label><input id="fM" type="range" min="0" max="0.6" step="0.05" value="0.3"><div class="hint">Cargo on deck (assumed).</div></div>
+      <div class="card"><label>Lashing and stanchion capacity <span id="vfC"></span></label><input id="fC" type="range" min="100" max="900" step="10" value="500"><div class="hint">Total design capacity, tonnes.</div></div>
+    </div>
+    <canvas id="cf" width="900" height="300"></canvas>
+    <div class="res">
+      <div class="card"><div class="k">Transverse acceleration</div><div class="v" id="fAy"></div></div>
+      <div class="card"><div class="k">Longitudinal acceleration</div><div class="v" id="fAx"></div></div>
+      <div class="card"><div class="k">Vertical (dynamic)</div><div class="v" id="fAz"></div></div>
+      <div class="card"><div class="k">Transverse force</div><div class="v" id="fFy"></div></div>
+      <div class="card"><div class="k">Securing use</div><div class="v" id="fUC"></div></div>
+    </div>
+    <div class="crit" id="fCrit"></div><div class="msg" id="fMsg"></div>
+  </div>
+  <p class="note">Teaching model for a box-shaped barge: exact rectangular section for stability, simple formulas for towing (wave coefficient tuned so Hs 3 m gives the report's 6.9 t) and seafastening (gravity plus motion acceleration). Not a MOSES result.</p>
+</div>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)},L=76.2,BM=24.38,DD=4.88,RHO=1.025,G=9.81,KN=0.514444;
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+var st={tab:"s",cs:"i",w:"std"};
+/* ---------- stability ---------- */
+function clip(poly,a,c){var out=[],n=poly.length;function f(p){return p[1]-a*p[0]-c}
+  for(var i=0;i<n;i++){var p=poly[i],q=poly[(i+1)%n],fp=f(p),fq=f(q);if(fp<=0)out.push(p);
+    if((fp<0&&fq>0)||(fp>0&&fq<0)){var t=fp/(fp-fq);out.push([p[0]+t*(q[0]-p[0]),p[1]+t*(q[1]-p[1])])}}return out}
+function ac(poly){var A=0,cy=0,cz=0,n=poly.length;for(var i=0;i<n;i++){var y0=poly[i][0],z0=poly[i][1],y1=poly[(i+1)%n][0],z1=poly[(i+1)%n][1],cr=y0*z1-y1*z0;A+=cr;cy+=(y0+y1)*cr;cz+=(z0+z1)*cr}A/=2;return [A,cy/(6*A),cz/(6*A)]}
+function sect(th,T){var rect=[[-BM/2,0],[BM/2,0],[BM/2,DD],[-BM/2,DD]],a=Math.tan(th*Math.PI/180),A0=BM*T,lo=-BM,hi=DD+BM,c=0,i;
+  for(i=0;i<55;i++){c=(lo+hi)/2;var p=clip(rect,a,c),Ar=p.length>2?ac(p)[0]:0;if(Ar<A0)lo=c;else hi=c}var r=ac(clip(rect,a,c));return [r[1],r[2]]}
+function gz(th,T,KG){var s=sect(th,T),t=th*Math.PI/180;return s[0]*Math.cos(t)+(s[1]-KG)*Math.sin(t)}
+function windArm(vkn,T,disp,area){var V=vkn*KN,F=0.5*1.225*1.5*area*V*V/1000;return F*4.0/(disp*G)}
+function calcS(){var T=+$("T").value,KG=+$("K").value,F=+$("F").value,A=+$("A").value,M=+$("M").value,dmg=st.cs==="d",T1=T,KG1=KG,disp=L*BM*T*RHO,HA;
+  if(dmg){T1=T+M/(RHO*L*BM);KG1=(KG*disp+1.5*M)/(disp+M);HA=windArm(50,T1,disp+M,A)+M*8/(disp+M)}else{HA=windArm(100,T,disp,A)}
+  var ang=[],g=[],i;for(i=0;i<=90;i++){ang.push(i);g.push(gz(i,T1,KG1)-F*Math.sin(i*Math.PI/180))}
+  var im=0;for(i=1;i<g.length;i++)if(g[i]>g[im])im=i;
+  var t1=0;for(i=1;i<g.length;i++)if(g[i]>=HA){t1=ang[i-1]+(HA-g[i-1])/(g[i]-g[i-1]);break}
+  var t2=90;for(i=im;i<g.length-1;i++)if(g[i]>=HA&&g[i+1]<HA){t2=ang[i]+(g[i]-HA)/(g[i]-g[i+1]);break}
+  function gi(x){var k=Math.min(Math.floor(x),g.length-2);return g[k]+(g[k+1]-g[k])*(x-k)}
+  var Ar=0,x;for(x=t1;x<t2;x+=0.05)Ar+=gi(x+0.025)*0.05;
+  function area(a,b){var s=0;for(var j=a;j<b;j++)s+=(g[j]+g[j+1])/2;return s}
+  var GM=T1/2+BM*BM/(12*T1)-KG1-F,am=0;for(i=0;i<im;i++)am+=(g[i]+g[i+1])/2;
+  return {ang:ang,g:g,HA:HA,im:im,max:g[im],amax:ang[im],t1:t1,t2:t2,range:t2-t1,ratio:HA>0?Ar/(HA*(t2-t1)):null,GM:GM,a30:area(0,30),a40:area(0,40),a3040:area(30,40),gz30:g[30],areMarm:am,T1:T1,deck:Math.atan(2*(DD-T1)/BM)*180/Math.PI,dmg:dmg}}
+function drawS(r){var cv=$("cs"),dpr=window.devicePixelRatio||1,W=cv.clientWidth||900,H=Math.round(W*0.42);cv.width=W*dpr;cv.height=H*dpr;var x=cv.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);
+  var pl=46,pr=14,pt=26,pb=36,pw=W-pl-pr,ph=H-pt-pb,ymax=Math.max(2.4,r.max*1.15),ymin=-0.3;
+  function X(a){return pl+a/90*pw}function Y(v){return pt+(ymax-v)/(ymax-ymin)*ph}
+  x.strokeStyle=css("--grid");x.fillStyle=css("--muted");x.font="11px Calibri,sans-serif";x.lineWidth=1;
+  for(var a=0;a<=90;a+=15){x.beginPath();x.moveTo(X(a),pt);x.lineTo(X(a),pt+ph);x.stroke();x.fillText(a,X(a)-6,pt+ph+14)}
+  for(var v=0;v<=Math.floor(ymax);v+=0.5){x.beginPath();x.moveTo(pl,Y(v));x.lineTo(pl+pw,Y(v));x.stroke();x.fillText(v.toFixed(1),pl-28,Y(v)+4)}
+  x.fillText("Heel angle (deg)",pl+pw/2-40,H-6);x.save();x.translate(12,pt+ph/2+25);x.rotate(-Math.PI/2);x.fillText("Arm (m)",0,0);x.restore();
+  x.fillStyle=css("--c1");x.globalAlpha=0.15;x.beginPath();x.moveTo(X(r.t1),Y(r.HA));for(var i=Math.ceil(r.t1);i<=Math.floor(r.t2);i++)x.lineTo(X(i),Y(r.g[i]));x.lineTo(X(r.t2),Y(r.HA));x.closePath();x.fill();x.globalAlpha=1;
+  x.setLineDash([4,4]);x.strokeStyle=css("--muted");x.beginPath();x.moveTo(X(r.deck),pt);x.lineTo(X(r.deck),pt+ph);x.stroke();x.setLineDash([]);x.fillStyle=css("--muted");x.fillText("deck edge",X(r.deck)+4,pt+12);
+  x.strokeStyle=css("--c1");x.lineWidth=3;x.beginPath();for(var j=0;j<=90;j++){var yy=Math.max(Y(r.g[j]),pt);j?x.lineTo(X(j),yy):x.moveTo(X(j),yy)}x.stroke();
+  x.strokeStyle=css("--c3");x.lineWidth=2.2;x.beginPath();x.moveTo(X(0),Y(r.HA));x.lineTo(X(90),Y(r.HA));x.stroke();
+  x.fillStyle=css("--c3");x.beginPath();x.arc(X(r.t1),Y(r.HA),5,0,7);x.fill();x.beginPath();x.arc(X(Math.min(r.t2,90)),Y(r.HA),5,0,7);x.fill();
+  x.fillStyle=css("--ink");x.font="bold 13px Calibri,sans-serif";x.fillText("Righting arm (blue) and heeling arm (red). Shaded area = reserve",pl,16)}
+function critS(r){var it;
+  if(!r.dmg){it=[["GM at least 0.15 m",r.GM>=0.15,r.GM.toFixed(2)+" m"],["Range of stability above 40°",r.range>40,r.range.toFixed(0)+"°"],["Area ratio at least 1.4 (100 kn)",r.ratio>=1.4,r.ratio===null?"n/a":r.ratio.toFixed(1)],["Area 0 to 30° at least 3.15 m·deg",r.a30>=3.15,r.a30.toFixed(1)],["Area 0 to 40° at least 5.15 m·deg",r.a40>=5.15,r.a40.toFixed(1)],["Area 30 to 40° at least 1.72 m·deg",r.a3040>=1.72,r.a3040.toFixed(1)],["Righting arm at 30° at least 0.2 m",r.gz30>=0.2,r.gz30.toFixed(2)+" m"],["Area to max arm at least 4.58 m·deg",r.areMarm>=4.58,r.areMarm.toFixed(1)]]}
+  else{it=[["Total heel below 7°",r.t1<7,r.t1.toFixed(1)+"°"],["Margin line above water (heel below deck-edge angle)",r.t1<r.deck,r.t1.toFixed(1)+"° of "+r.deck.toFixed(1)+"°"],["Area ratio at least 1.0 (50 kn)",r.ratio>=1,r.ratio===null?"n/a":r.ratio.toFixed(1)],["GM positive",r.GM>0,r.GM.toFixed(2)+" m"]]}
+  $("sCrit").innerHTML=it.map(function(i){return "<div><span>"+i[0]+"</span><span class='"+(i[1]?"ok":"bad")+"'>"+(i[1]?"✓ ":"✗ ")+i[2]+"</span></div>"}).join("");return it}
+function viewS(){var s={T:+$("T").value},r=calcS();
+  $("vT").textContent=(+$("T").value).toFixed(2)+" m";$("vK").textContent=(+$("K").value).toFixed(2)+" m";$("vF").textContent=(+$("F").value).toFixed(2)+" m";$("vA").textContent=$("A").value+" m²";$("vM").textContent=$("M").value+" t";
+  $("sGM").textContent=r.GM.toFixed(1)+" m";$("sMX").textContent=r.max.toFixed(2)+" m at "+r.amax+"°";$("sRG").textContent=r.range.toFixed(0)+"°";$("sAR").textContent=r.ratio===null?"n/a":r.ratio.toFixed(1);$("sHL").textContent=r.t1.toFixed(2)+"°";
+  drawS(r);var it=critS(r),bad=it.filter(function(i){return !i[1]}),m=$("sMsg");
+  if(!bad.length){m.textContent=(r.dmg?"Damaged case passes: one compartment flooded, 50 kn wind.":"Intact case passes all listed criteria.")+" Raise KG or the wind area to see the margin shrink.";m.style.borderLeftColor=css("--ok")}
+  else{m.textContent="Not met: "+bad.map(function(i){return i[0].split(" (")[0].toLowerCase()}).join("; ")+".";m.style.borderLeftColor=css("--c3")}}
+/* ---------- towing ---------- */
+function calcT(){var H=+$("H").value,V=+$("W").value,C=+$("C").value,T=+$("D").value,A=+$("WA").value,E=+$("E").value,B=+$("B").value;
+  var fw=0.5*1.225*1.0*A*V*V/1000,fc=0.5*1025*1.0*BM*T*C*C/1000,fv=0.0152*RHO*G*BM*H*H,tpr=(fw+fc+fv)/G;return {fw:fw,fc:fc,fv:fv,tpr:tpr,bp:tpr/E,avail:B,E:E}}
+function drawT(r){var cv=$("ct"),dpr=window.devicePixelRatio||1,W=cv.clientWidth||900,H=Math.round(W*0.32);cv.width=W*dpr;cv.height=H*dpr;var x=cv.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);
+  var pl=20,pr=20,pw=W-pl-pr,tot=r.fw+r.fc+r.fv,mx=Math.max(tot,r.avail*r.E*G,150)*1.1;function X(v){return pl+v/mx*pw}
+  x.fillStyle=css("--ink");x.font="bold 13px Calibri,sans-serif";x.fillText("Towline pull components (kN)",pl,18);
+  var cols=[css("--c2"),css("--c4"),css("--c1")],vals=[r.fw,r.fc,r.fv],nm=["Wind","Current","Waves"],xx=0;
+  vals.forEach(function(v,i){x.fillStyle=cols[i];x.fillRect(X(xx),30,Math.max(X(v)-X(0),1),44);if(X(v)-X(0)>60){x.fillStyle="#fff";x.font="bold 12px Calibri,sans-serif";x.fillText(nm[i]+" "+v.toFixed(0),X(xx)+6,56)}xx+=v});
+  x.fillStyle=css("--ink");x.font="12px Calibri,sans-serif";x.fillText("Total "+tot.toFixed(0)+" kN = "+r.tpr.toFixed(1)+" t",X(tot)+8,56);
+  x.fillStyle=css("--ink");x.font="bold 13px Calibri,sans-serif";x.fillText("Minimum bollard pull needed (t) against the tug available",pl,112);
+  var mxb=Math.max(r.bp,r.avail,20)*1.15;function XB(v){return pl+v/mxb*pw}
+  x.fillStyle=r.bp<=r.avail?css("--ok"):css("--c3");x.fillRect(XB(0),124,XB(r.bp)-XB(0),44);x.fillStyle="#fff";x.font="bold 12px Calibri,sans-serif";x.fillText("Needed "+r.bp.toFixed(1)+" t",XB(0)+6,150);
+  x.strokeStyle=css("--ink");x.lineWidth=3;x.beginPath();x.moveTo(XB(r.avail),116);x.lineTo(XB(r.avail),176);x.stroke();x.fillStyle=css("--ink");x.font="12px Calibri,sans-serif";x.fillText("Tug "+r.avail+" t",XB(r.avail)+6,190)}
+function viewT(){var r=calcT();
+  $("vH").textContent=(+$("H").value).toFixed(1)+" m";$("vW").textContent=$("W").value+" m/s";$("vC").textContent=(+$("C").value).toFixed(2)+" m/s";$("vD").textContent=(+$("D").value).toFixed(2)+" m";$("vWA").textContent=$("WA").value+" m²";$("vE").textContent=(+$("E").value).toFixed(2);$("vB").textContent=$("B").value+" t";
+  $("tW").textContent=r.fw.toFixed(0)+" kN";$("tC").textContent=r.fc.toFixed(0)+" kN";$("tV").textContent=r.fv.toFixed(0)+" kN";$("tT").textContent=r.tpr.toFixed(2)+" t";$("tB").textContent=r.bp.toFixed(1)+" t";
+  drawT(r);var ok=r.bp<=r.avail,m=$("tMsg");
+  $("tCrit").innerHTML="<div><span>Minimum bollard pull within the tug</span><span class='"+(ok?"ok":"bad")+"'>"+(ok?"✓ ":"✗ ")+r.bp.toFixed(1)+" of "+r.avail+" t</span></div><div><span>Largest force component</span><span>"+(r.fv>=r.fw&&r.fv>=r.fc?"Waves":(r.fw>=r.fc?"Wind":"Current"))+"</span></div>";
+  m.textContent=ok?"The tug is strong enough in this weather. Raise Hs to see waves take over.":"The tug is too weak: use a stronger tug or tow only in lower waves.";m.style.borderLeftColor=ok?css("--ok"):css("--c3")}
+/* ---------- seafastening ---------- */
+function calcF(){var W=+$("fW").value,z=+$("fZ").value,xm=+$("fX").value,ro=+$("fR").value,pi=+$("fP").value,Tz=+$("fT").value,hv=+$("fH").value,mu=+$("fM").value,cap=+$("fC").value,w=2*Math.PI/Tz,d=Math.PI/180;
+  var ay=Math.sin(ro*d)+w*w*ro*d*z/G,ax=Math.sin(pi*d)+w*w*pi*d*z/G,az=hv+w*w*pi*d*xm/G,Fy=W*ay,Fx=W*ax,Fz=W*az,slide=mu*W*(1-az)-Fy,sec=Math.max(Fy,Fx);return {W:W,ay:ay,ax:ax,az:az,Fy:Fy,Fx:Fx,Fz:Fz,slide:slide,cap:cap,uc:sec/cap}}
+function drawF(r){var cv=$("cf"),dpr=window.devicePixelRatio||1,W=cv.clientWidth||900,H=Math.round(W*0.32);cv.width=W*dpr;cv.height=H*dpr;var x=cv.getContext("2d");x.setTransform(dpr,0,0,dpr,0,0);
+  var pl=150,pr=30,pw=W-pl-pr,mx=Math.max(r.ay,r.ax,r.az,0.6)*1.15;function X(v){return pl+v/mx*pw}
+  x.fillStyle=css("--ink");x.font="bold 13px Calibri,sans-serif";x.fillText("Design acceleration on the cargo (g)",20,20);
+  [["Transverse",r.ay,css("--c2")],["Longitudinal",r.ax,css("--c4")],["Vertical dynamic",r.az,css("--c1")]].forEach(function(b,i){var y=40+i*70;x.fillStyle=css("--ink");x.font="13px Calibri,sans-serif";x.fillText(b[0],20,y+28);x.fillStyle=b[2];x.fillRect(X(0),y,X(b[1])-X(0),44);x.fillStyle="#fff";x.font="bold 13px Calibri,sans-serif";x.fillText(b[1].toFixed(2)+" g",X(0)+8,y+28)});
+  var wt=r.uc;x.fillStyle=css("--muted");x.font="12px Calibri,sans-serif";x.fillText("Securing use: "+(wt*100).toFixed(0)+" % of capacity",pl,H-10)}
+function viewF(){var r=calcF();
+  [["fW"," t"],["fZ"," m"],["fX"," m"],["fR","°"],["fP","°"],["fT"," s"],["fH"," g"],["fM",""],["fC"," t"]].forEach(function(a){$("v"+a[0]).textContent=$(a[0]).value+a[1]});
+  $("fAy").textContent=r.ay.toFixed(2)+" g";$("fAx").textContent=r.ax.toFixed(2)+" g";$("fAz").textContent=r.az.toFixed(2)+" g";$("fFy").textContent=r.Fy.toFixed(0)+" t";$("fUC").textContent=(r.uc*100).toFixed(0)+" %";
+  drawF(r);var ok=r.uc<=1,sl=r.slide>=0,m=$("fMsg");
+  $("fCrit").innerHTML="<div><span>Securing capacity covers the largest force</span><span class='"+(ok?"ok":"bad")+"'>"+(ok?"✓ ":"✗ ")+Math.max(r.Fy,r.Fx).toFixed(0)+" of "+r.cap+" t</span></div><div><span>Friction alone holds the cargo</span><span class='"+(sl?"ok":"bad")+"'>"+(sl?"✓ ":"✗ ")+"margin "+r.slide.toFixed(0)+" t</span></div>";
+  m.textContent=ok?"Securing is enough for the design motions. Raise the cargo height or roll to see the force grow.":"Securing is too weak for these motions: add lashing or stanchion capacity.";m.style.borderLeftColor=ok?css("--ok"):css("--c3")}
+/* ---------- wiring ---------- */
+function show(){["s","t","f"].forEach(function(k){$("pane-"+k).classList.toggle("show",st.tab===k)});Array.prototype.forEach.call(document.querySelectorAll("button[data-tab]"),function(b){b.classList.toggle("on",b.getAttribute("data-tab")===st.tab);b.classList.toggle("alt",b.getAttribute("data-tab")!==st.tab)});draw()}
+function draw(){if(st.tab==="s")viewS();else if(st.tab==="t")viewT();else viewF()}
+Array.prototype.forEach.call(document.querySelectorAll("button[data-tab]"),function(b){b.addEventListener("click",function(){st.tab=b.getAttribute("data-tab");show()})});
+Array.prototype.forEach.call(document.querySelectorAll("button[data-case]"),function(b){b.addEventListener("click",function(){st.cs=b.getAttribute("data-case");Array.prototype.forEach.call(document.querySelectorAll("button[data-case]"),function(c){c.classList.toggle("on",c===b)});draw()})});
+Array.prototype.forEach.call(document.querySelectorAll("button[data-w]"),function(b){b.addEventListener("click",function(){var p=b.getAttribute("data-w")==="std"?[20,0.5,5.0]:[14.6,0.7,4.3];$("W").value=p[0];$("C").value=p[1];$("H").value=p[2];draw()})});
+["T","K","F","A","M","H","W","C","D","WA","E","B","fW","fZ","fX","fR","fP","fT","fH","fM","fC"].forEach(function(i){$(i).addEventListener("input",draw)});
+var DEF={T:3.45,K:5.07,F:0,A:414,M:230,H:3,W:20,C:0.5,D:3.45,WA:95,E:0.44,B:20,fW:970,fZ:3.4,fX:30,fR:20,fP:12.5,fT:10,fH:0.2,fM:0.3,fC:500};
+$("reset").addEventListener("click",function(){for(var k in DEF)$(k).value=DEF[k];st.cs="i";Array.prototype.forEach.call(document.querySelectorAll("button[data-case]"),function(c){c.classList.toggle("on",c.getAttribute("data-case")==="i")});draw()});
+window.addEventListener("resize",draw);
+if(window.matchMedia){var mq=window.matchMedia("(prefers-color-scheme: dark)");if(mq.addEventListener)mq.addEventListener("change",draw)}
+show();
+})();
+</script>
+</body>
+</html>
